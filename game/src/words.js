@@ -35,11 +35,10 @@ const FALLBACK_WORDS = (
   'full empty open shut high low rich poor hard easy early late soon now'
 ).split(' ');
 
+// The word data ships as vendored modules (public word lists, space-joined).
 async function loadList(name, minSize) {
-  const response = await fetch(name);
-  if (!response.ok) throw new Error(name + ' HTTP ' + response.status);
-  const text = await response.text();
-  const words = text.split(/\r?\n/).map((w) => w.trim()).filter((w) => /^[a-z]{4,8}$/.test(w));
+  const mod = name === 'words' ? await import('../vendor/words.min.js') : await import('../vendor/common.min.js');
+  const words = mod.default.split(' ').filter((w) => /^[a-z]{4,8}$/.test(w));
   if (words.length < minSize) throw new Error(name + ' too small: ' + words.length);
   return new Set(words);
 }
@@ -51,8 +50,8 @@ async function loadList(name, minSize) {
 export async function loadDictionary() {
   try {
     const [valid, common] = await Promise.all([
-      loadList('words.txt', 100000),
-      loadList('common.txt', 1000),
+      loadList('words', 100000),
+      loadList('common', 1000),
     ]);
     return { valid, common };
   } catch (err) {
